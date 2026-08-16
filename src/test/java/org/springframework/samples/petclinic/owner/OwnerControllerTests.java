@@ -113,13 +113,23 @@ class OwnerControllerTests {
 
 	@Test
 	void processCreationFormSuccess() throws Exception {
+		given(this.owners.save(any(Owner.class))).willAnswer(invocation -> {
+			Owner saved = invocation.getArgument(0);
+			saved.setId(TEST_OWNER_ID);
+			return saved;
+		});
+
 		mockMvc
 			.perform(post("/owners/new").param("firstName", "Joe")
 				.param("lastName", "Bloggs")
 				.param("address", "123 Caramel Street")
 				.param("city", "London")
 				.param("telephone", "1316761638"))
-			.andExpect(status().is3xxRedirection());
+			.andExpect(status().is3xxRedirection())
+			.andExpect(flash().attribute("message", "New Owner Created"))
+			.andExpect(redirectedUrl("/owners/" + TEST_OWNER_ID));
+
+		verify(this.owners).save(any(Owner.class));
 	}
 
 	@Test
