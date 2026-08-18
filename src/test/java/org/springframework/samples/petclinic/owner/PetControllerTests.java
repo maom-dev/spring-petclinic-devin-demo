@@ -34,8 +34,10 @@ import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -176,6 +178,22 @@ class PetControllerTests {
 				.andExpect(model().attributeHasFieldErrorCode("pet", "name", "duplicate"))
 				.andExpect(status().isOk())
 				.andExpect(view().name("pets/createOrUpdatePetForm"));
+		}
+
+		@Test
+		void processCreationFormWithUnrelatedDataIntegrityViolation() {
+			given(owners.saveAndFlush(any(Owner.class)))
+				.willThrow(new DataIntegrityViolationException("Column 'city' cannot be null"));
+
+			assertThatThrownBy(
+					() -> mockMvc.perform(post("/owners/{ownerId}/pets/new", TEST_OWNER_ID).param("name", "Betty")
+						.param("type", "hamster")
+						.param("birthDate", "2015-02-12")))
+				.rootCause()
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining("Column 'city' cannot be null");
+
+			verify(owners).saveAndFlush(any(Owner.class));
 		}
 
 		@Test
